@@ -1,0 +1,33 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="0.5" stop-color="#A855F7"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+    <radialGradient id="r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 120) rotate(45) scale(700 400)">
+      <stop stop-color="white" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-200" y="-200" width="1600" height="1030" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="#050816"/>
+  <rect width="1200" height="630" fill="url(#g)" opacity="0.18"/>
+  <g filter="url(#blur)">
+    <path d="M70 512C312 356 470 260 660 306C872 357 1002 170 1180 98V630H0L70 512Z" fill="url(#g)" opacity="0.6"/>
+    <circle cx="260" cy="120" r="240" fill="url(#r)"/>
+  </g>
+  <rect x="88" y="92" width="1024" height="446" rx="28" fill="white" fill-opacity="0.06" stroke="white" stroke-opacity="0.14"/>
+  <text x="140" y="220" fill="white" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-size="58" font-weight="700" letter-spacing="-0.02em">
+    AI Interview Simulator
+  </text>
+  <text x="140" y="290" fill="white" fill-opacity="0.82" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-size="28" font-weight="500">
+    Practice mock interviews. Get instant analysis (coming soon).
+  </text>
+  <text x="140" y="380" fill="white" fill-opacity="0.72" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-size="22">
+    AI Interview Practice " Mock Interview AI " Interview Preparation Tool
+  </text>
+</svg>
+
