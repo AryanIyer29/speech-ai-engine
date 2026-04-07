@@ -1,5 +1,5 @@
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { LogOut, Moon, Sun } from "lucide-react";
 
 import { useTheme } from "@/context/theme";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,15 @@ const navItems: { to: string; label: string }[] = [
 export function Navbar() {
   const { resolvedTheme, toggle } = useTheme();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   const showAnchors = pathname === "/";
+  const isLoggedIn = !!localStorage.getItem("token");
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/login");
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-background/60 backdrop-blur-xl">
@@ -37,14 +44,14 @@ export function Navbar() {
                 className={({ isActive }) =>
                   cn(
                     "rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors",
-                    isActive && "text-foreground bg-accent/60",
+                    isActive && "text-foreground bg-accent/60"
                   )
                 }
               >
                 {item.label}
               </NavLink>
             ))}
-            {showAnchors ? (
+            {showAnchors && (
               <>
                 <a className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors" href="#features">
                   Features
@@ -52,11 +59,8 @@ export function Navbar() {
                 <a className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors" href="#how-it-works">
                   How it works
                 </a>
-                <a className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors" href="#pricing">
-                  Pricing
-                </a>
               </>
-            ) : null}
+            )}
           </nav>
         </div>
 
@@ -64,15 +68,33 @@ export function Navbar() {
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
             {resolvedTheme === "dark" ? <Sun /> : <Moon />}
           </Button>
-          <Button asChild variant="outline" className="hidden sm:inline-flex">
-            <Link to="/setup">Try Demo</Link>
-          </Button>
-          <Button asChild variant="premium">
-            <Link to="/setup">Start Mock Interview</Link>
-          </Button>
+
+          {isLoggedIn ? (
+            <>
+              <Button asChild variant="outline" className="hidden sm:inline-flex">
+                <Link to="/setup">Start Interview</Link>
+              </Button>
+              <Button
+                variant="ghost"
+                className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="outline" className="hidden sm:inline-flex">
+                <Link to="/login">Login</Link>
+              </Button>
+              <Button asChild variant="premium">
+                <Link to="/signup">Get Started</Link>
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </header>
   );
 }
-

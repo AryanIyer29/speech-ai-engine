@@ -1,83 +1,37 @@
 import express from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
-import User from "../models/user.model.js"; // ✅ IMPORTANT
+import { loginUser, signupUser } from "../controllers/auth.controller.js";
 
 const router = express.Router();
 
+// ─────────────────────────────────────────
+// EMAIL / PASSWORD AUTH
+// ─────────────────────────────────────────
+router.post("/signup", signupUser);
+router.post("/login", loginUser);
 
-// ==========================
-// 🔐 EMAIL/PASSWORD LOGIN
-// ==========================
-router.post("/login", async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    console.log("LOGIN BODY:", req.body); // debug
-
-    // 1️⃣ Find user
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(400).json({
-        message: "User not found"
-      });
-    }
-
-    // 2️⃣ Check password (plain for now)
-    if (user.password !== password) {
-      return res.status(400).json({
-        message: "Invalid password"
-      });
-    }
-
-    // 3️⃣ Generate token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    // 4️⃣ Send response
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        email: user.email
-      }
-    });
-
-  } catch (err) {
-    console.error("LOGIN ERROR:", err);
-    res.status(500).json({
-      message: "Server error"
-    });
-  }
-});
-
-
-// ==========================
-// 🔥 GOOGLE LOGIN
-// ==========================
+// ─────────────────────────────────────────
+// GOOGLE OAUTH
+// ─────────────────────────────────────────
 router.get(
   "/google",
   passport.authenticate("google", { scope: ["profile", "email"] })
 );
 
-
-// ==========================
-// 🔥 GOOGLE CALLBACK
-// ==========================
 router.get(
   "/google/callback",
-  passport.authenticate("google", { session: false }),
+  passport.authenticate("google", { failureRedirect: "/login", session: false }),
   (req, res) => {
+    // Issue JWT and redirect to frontend with token in URL
     const token = jwt.sign(
-      { userId: req.user._id },
-      process.env.JWT_SECRET
+      { userId: req.user._id, email: req.user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
     );
 
-    res.redirect(`http://localhost:5173?token=${token}`);
+    const frontendURL = process.env.FRONTEND_URL || "http://localhost:5173";
+    res.redirect(`${frontendURL}?token=${token}`);
   }
 );
 

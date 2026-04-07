@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 type RecorderResult = {
   audioUrl: string;
   durationMs: number;
+  blob: Blob; // ✅ exposed so InterviewPage can send to FastAPI
 };
 
 type InterviewRecorderProps = {
@@ -77,7 +78,8 @@ export function InterviewRecorder({ question, disabled, onRecorded }: InterviewR
         const url = URL.createObjectURL(blob);
         const duration = startedAtRef.current ? Date.now() - startedAtRef.current : elapsedMs;
         setAudioUrl(url);
-        onRecorded({ audioUrl: url, durationMs: duration });
+        // ✅ Pass blob back so InterviewPage can submit to FastAPI
+        onRecorded({ audioUrl: url, durationMs: duration, blob });
       };
 
       recorder.start(250);
@@ -121,10 +123,10 @@ export function InterviewRecorder({ question, disabled, onRecorded }: InterviewR
           <span
             className={cn(
               "inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/20 px-3 py-1 text-xs text-muted-foreground",
-              "dark:bg-white/5",
+              "dark:bg-white/5"
             )}
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
+            <span className={cn("h-2 w-2 rounded-full", isRecording ? "bg-red-400 animate-pulse" : "bg-emerald-400/80")} />
             {formatTime(elapsedMs)}
           </span>
         </CardTitle>
@@ -135,12 +137,12 @@ export function InterviewRecorder({ question, disabled, onRecorded }: InterviewR
           <div className="mt-1 text-sm font-medium">{question}</div>
         </div>
 
-        {error ? (
+        {error && (
           <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive-foreground">
             <div className="text-sm font-medium">Recording error</div>
             <div className="mt-1 text-xs opacity-90">{error}</div>
           </div>
-        ) : null}
+        )}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
@@ -155,7 +157,7 @@ export function InterviewRecorder({ question, disabled, onRecorded }: InterviewR
                 Stop
               </Button>
             )}
-            <Button variant="outline" onClick={reset} disabled={isRecording}>
+            <Button variant="outline" onClick={reset} disabled={isRecording || disabled}>
               <TimerReset />
               Reset
             </Button>
@@ -166,11 +168,12 @@ export function InterviewRecorder({ question, disabled, onRecorded }: InterviewR
               <audio className="w-full" controls src={audioUrl} />
             </div>
           ) : (
-            <div className="text-xs text-muted-foreground">Audio preview appears after recording.</div>
+            <div className="text-xs text-muted-foreground">
+              {isRecording ? "Recording... click Stop when done." : "Audio preview appears after recording."}
+            </div>
           )}
         </div>
       </CardContent>
     </Card>
   );
 }
-

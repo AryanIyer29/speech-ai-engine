@@ -1,26 +1,53 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+
+// ✅ Use env variable — set VITE_BACKEND_URL in .env
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5190";
 
 export default function Signup() {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: ""
-  });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [loading, setLoading] = useState(false);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    await fetch("http://localhost:5190/api/auth/signup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(form)
-    });
+    if (!form.name.trim()) {
+      alert("Name is required");
+      return;
+    }
 
-    alert("Signup successful");
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(form.password)) {
+      alert("Password must be 8+ chars with upper, lower, and a number");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const res = await fetch(`${BACKEND_URL}/api/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.message || "Signup failed");
+        return;
+      }
+
+      // ✅ Store token immediately after signup — user is logged in
+      localStorage.setItem("token", data.token);
+      window.location.href = "/dashboard";
+    } catch (err) {
+      console.error(err);
+      alert("Server error — is the backend running?");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -30,28 +57,39 @@ export default function Signup() {
 
         <form onSubmit={handleSignup} className="flex flex-col gap-4">
           <input
-            className="p-3 rounded-md bg-background border border-white/10"
-            placeholder="Name"
+            required
+            placeholder="Full Name"
+            className="p-3 rounded-md border border-white/10 bg-background"
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
 
           <input
-            className="p-3 rounded-md bg-background border border-white/10"
+            type="email"
+            required
             placeholder="Email"
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="p-3 rounded-md border border-white/10 bg-background"
+            onChange={(e) => setForm({ ...form, email: e.target.value.trim() })}
           />
 
           <input
             type="password"
-            className="p-3 rounded-md bg-background border border-white/10"
-            placeholder="Password"
+            required
+            placeholder="Password (8+ chars, upper, lower, number)"
+            className="p-3 rounded-md border border-white/10 bg-background"
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
 
-          <Button type="submit" variant="premium">
-            Signup
+          <Button type="submit" variant="premium" disabled={loading}>
+            {loading ? "Creating account..." : "Create Account"}
           </Button>
         </form>
+
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link to="/login" className="underline">
+            Login
+          </Link>
+        </p>
       </Card>
     </div>
   );

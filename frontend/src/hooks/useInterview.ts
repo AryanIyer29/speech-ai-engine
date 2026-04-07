@@ -1,160 +1,172 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type JobRole = "Software Engineer" | "Product Manager" | "Data Scientist" | "UI Designer";
-export type ExperienceLevel = "Intern" | "Junior" | "Mid" | "Senior";
+// ─────────────────────────────────────────
+// TYPES — matched to FastAPI response shape
+// ─────────────────────────────────────────
+
+export type JobRole =
+  | "software_engineer"
+  | "product_manager"
+  | "data_scientist"
+  | "ui_designer";
+
+export type ExperienceLevel = "intern" | "junior" | "mid" | "senior";
 
 export type InterviewConfig = {
   role: JobRole;
   level: ExperienceLevel;
-  topic: string;
+  interviewType: string;
+  displayRole: string;   // human-readable label for UI
+  displayLevel: string;
 };
 
-export type InterviewAnswer = {
-  questionId: string;
+export type QAPair = {
   question: string;
+  transcript: string;
+  contentScore: number;
+  fluencyScore: number;
+  reasoning: string;
   recordedAt: string;
-  audioUrl?: string; // Object URL for the current session (not persisted reliably)
-  durationMs: number;
 };
 
 export type InterviewReport = {
-  fluencyScore: number;
-  confidenceScore: number;
-  speechClarity: number;
-  fillerWords: number;
   overallScore: number;
-  breakdown: { name: string; value: number }[];
+  performanceBand: string;
+  fluencyScore: number;
+  contentScore: number;
+  feedback: string[];
+  qaLog: QAPair[];
+  rawReport: any; // full FastAPI report JSON
 };
 
 export type InterviewSession = {
-  id: string;
+  id: string;               // local UUID
+  fastApiSessionId: string; // session_id from FastAPI
   createdAt: string;
   config: InterviewConfig;
-  answers: InterviewAnswer[];
-  report: InterviewReport;
+  currentQuestion: string;
+  qaLog: QAPair[];
+  status: "in_progress" | "completed";
+  report?: InterviewReport;
+  pdfAvailable: boolean;
 };
 
+// ─────────────────────────────────────────
+// STORE
+// ─────────────────────────────────────────
+
 type InterviewState = {
-  activeConfig: InterviewConfig | null;
   activeSessionId: string | null;
   sessions: InterviewSession[];
-  setActiveConfig: (config: InterviewConfig) => void;
-  startSession: (config: InterviewConfig) => string;
-  addAnswer: (answer: Omit<InterviewAnswer, "recordedAt">) => void;
-  finalizeReport: (report: InterviewReport) => void;
+
+  // Start a new session after FastAPI /upload-resume succeeds
+  startSession: (
+    fastApiSessionId: string,
+    config: InterviewConfig,
+    firstQuestion: string
+  ) => string;
+
+  // Append a Q&A pair after each answer
+  addQAPair: (sessionId: string, pair: QAPair) => void;
+
+  // Update current question
+  setCurrentQuestion: (sessionId: string, question: string) => void;
+
+  // Finalize with real report from FastAPI
+  finalizeReport: (sessionId: string, report: InterviewReport) => void;
+
+  // Mark PDF as available
+  markPdfAvailable: (sessionId: string) => void;
+
   getSession: (id: string) => InterviewSession | undefined;
+  getSessionByFastApiId: (fastApiId: string) => InterviewSession | undefined;
 };
 
 function uid() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto)
+    return crypto.randomUUID();
   return `sess_${Math.random().toString(16).slice(2)}_${Date.now()}`;
-}
-
-function nowIso() {
-  return new Date().toISOString();
-}
-
-function placeholderReport(): InterviewReport {
-  const fluency = 78;
-  const confidence = 71;
-  const clarity = 82;
-  const fillerWords = 18;
-  const overallScore = Math.round((fluency + confidence + clarity + (100 - fillerWords)) / 4);
-  return {
-    fluencyScore: fluency,
-    confidenceScore: confidence,
-    speechClarity: clarity,
-    fillerWords,
-    overallScore,
-    breakdown: [
-      { name: "Fluency", value: fluency },
-      { name: "Confidence", value: confidence },
-      { name: "Clarity", value: clarity },
-      { name: "Conciseness", value: 100 - fillerWords },
-    ],
-  };
 }
 
 export const useInterviewStore = create<InterviewState>()(
   persist(
     (set, get) => ({
-      activeConfig: null,
       activeSessionId: null,
       sessions: [],
 
-      setActiveConfig: (config) => set({ activeConfig: config }),
-
-      startSession: (config) => {
+      startSession: (fastApiSessionId, config, firstQuestion) => {
         const id = uid();
-        set({
-          activeConfig: config,
+        set((state) => ({
           activeSessionId: id,
           sessions: [
             {
               id,
-              createdAt: nowIso(),
+              fastApiSessionId,
+              createdAt: new Date().toISOString(),
               config,
-              answers: [],
-              report: placeholderReport(),
+              currentQuestion: firstQuestion,
+              qaLog: [],
+              status: "in_progress",
+              pdfAvailable: false,
             },
-            ...get().sessions,
+            ...state.sessions,
           ],
-        });
+        }));
         return id;
       },
 
-      addAnswer: (answer) => {
-        const sessionId = get().activeSessionId;
-        if (!sessionId) return;
-        set({
-          sessions: get().sessions.map((s) =>
+      addQAPair: (sessionId, pair) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
             s.id === sessionId
-              ? {
-                  ...s,
-                  answers: [
-                    ...s.answers,
-                    {
-                      ...answer,
-                      recordedAt: nowIso(),
-                    },
-                  ],
-                }
-              : s,
+              ? { ...s, qaLog: [...s.qaLog, pair] }
+              : s
           ),
-        });
+        }));
       },
 
-      finalizeReport: (report) => {
-        const sessionId = get().activeSessionId;
-        if (!sessionId) return;
-        set({
-          sessions: get().sessions.map((s) => (s.id === sessionId ? { ...s, report } : s)),
-        });
+      setCurrentQuestion: (sessionId, question) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === sessionId ? { ...s, currentQuestion: question } : s
+          ),
+        }));
+      },
+
+      finalizeReport: (sessionId, report) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === sessionId
+              ? { ...s, status: "completed", report }
+              : s
+          ),
+        }));
+      },
+
+      markPdfAvailable: (sessionId) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === sessionId ? { ...s, pdfAvailable: true } : s
+          ),
+        }));
       },
 
       getSession: (id) => get().sessions.find((s) => s.id === id),
+
+      getSessionByFastApiId: (fastApiId) =>
+        get().sessions.find((s) => s.fastApiSessionId === fastApiId),
     }),
     {
-      name: "ai-interview-sessions",
+      name: "ai-interview-sessions-v2",
       partialize: (state) => ({
-        activeConfig: state.activeConfig,
         activeSessionId: state.activeSessionId,
-        sessions: state.sessions.map((s) => ({
-          ...s,
-          answers: s.answers.map((a) => ({
-            questionId: a.questionId,
-            question: a.question,
-            recordedAt: a.recordedAt,
-            durationMs: a.durationMs,
-          })), // avoid persisting object URLs
-        })),
+        sessions: state.sessions,
       }),
-    },
-  ),
+    }
+  )
 );
 
 export function useInterview() {
   return useInterviewStore();
 }
-
