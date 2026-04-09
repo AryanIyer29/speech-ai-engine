@@ -1,14 +1,11 @@
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  BrowserRouter,
-  Route,
-  Routes,
-  useLocation,
-} from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { Navbar } from "@/components/Navbar";
-import ProtectedRoute from "@/components/ProtectedRoute"; // ✅ ADD THIS
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { CustomCursor } from "@/components/CustomCursor";
+import { ToastContainer } from "@/components/Toast";
 
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -44,61 +41,20 @@ function AnimatedRoutes() {
 
   return (
     <AnimatePresence mode="wait">
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.22, ease: "easeOut" }}
-      >
-        <React.Suspense fallback={<LoadingShell />}>
-          <Routes location={location}>
-            {/* 🌐 PUBLIC ROUTES */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+      <Routes location={location} key={location.pathname}>
+        {/* PUBLIC ROUTES */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
-            {/* 🔐 PROTECTED ROUTES */}
-            <Route
-              path="/setup"
-              element={
-                <ProtectedRoute>
-                  <InterviewSetup />
-                </ProtectedRoute>
-              }
-            />
+        {/* PROTECTED ROUTES */}
+        <Route path="/setup" element={<ProtectedRoute><React.Suspense fallback={<LoadingShell />}><InterviewSetup /></React.Suspense></ProtectedRoute>} />
+        <Route path="/interview/:id" element={<ProtectedRoute><React.Suspense fallback={<LoadingShell />}><InterviewPage /></React.Suspense></ProtectedRoute>} />
+        <Route path="/report/:id" element={<ProtectedRoute><React.Suspense fallback={<LoadingShell />}><ReportPage /></React.Suspense></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><React.Suspense fallback={<LoadingShell />}><Dashboard /></React.Suspense></ProtectedRoute>} />
 
-            <Route
-              path="/interview/:id"
-              element={
-                <ProtectedRoute>
-                  <InterviewPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/report/:id"
-              element={
-                <ProtectedRoute>
-                  <ReportPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </React.Suspense>
-      </motion.div>
+        <Route path="*" element={<React.Suspense fallback={<LoadingShell />}><NotFound /></React.Suspense>} />
+      </Routes>
     </AnimatePresence>
   );
 }
@@ -106,19 +62,15 @@ function AnimatedRoutes() {
 function LayoutWrapper() {
   const location = useLocation();
 
-  // ❌ Hide navbar on auth pages
   const hideNavbar =
     location.pathname === "/login" || location.pathname === "/signup";
 
-  // 🔥 HANDLE GOOGLE TOKEN
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token");
 
     if (token) {
       localStorage.setItem("token", token);
-
-      // ✅ Redirect to dashboard after login
       window.location.href = "/dashboard";
     }
   }, []);
@@ -133,8 +85,12 @@ function LayoutWrapper() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <LayoutWrapper />
-    </BrowserRouter>
+    <div className="app-root-container">
+      <CustomCursor />
+      <ToastContainer />
+      <BrowserRouter>
+        <LayoutWrapper />
+      </BrowserRouter>
+    </div>
   );
 }

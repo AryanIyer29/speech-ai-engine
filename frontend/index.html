@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/og.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Preload fonts to fix FOUT -->
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+    <link rel="preload" href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap" as="style">
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400..700;1,400..700&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    
     <meta
       name="description"
       content="AI Interview Practice with a premium mock interview experience. Record answers and get an instant analysis report (ML scoring coming soon)."
@@ -12,7 +22,7 @@
       name="keywords"
       content="AI Interview Practice, Mock Interview AI, Interview Preparation Tool, AI Interview Simulator"
     />
-    <meta name="theme-color" content="#050816" />
+    <meta name="theme-color" content="#080B14" />
 
     <meta property="og:title" content="AI Interview Simulator" />
     <meta
@@ -25,6 +35,7 @@
     <title>AI Interview Simulator</title>
   </head>
   <body>
+    <!-- React Root -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
